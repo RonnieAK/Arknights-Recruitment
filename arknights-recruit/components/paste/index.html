@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+body{margin:0;font:14px sans-serif;color:#aab1c2;background:transparent}
+#s{border:1px dashed #3a4152;border-radius:6px;padding:10px 12px;text-align:center}
+</style></head>
+<body><div id="s">📋 Press Ctrl+V (or ⌘+V) anywhere on this page to paste a screenshot</div>
+<script>
+function send(type, extra){
+  window.parent.postMessage(Object.assign({isStreamlitMessage:true, type:type}, extra), "*");
+}
+send("streamlit:componentReady", {apiVersion:1});
+send("streamlit:setFrameHeight", {height:46});
+const status = document.getElementById("s");
+
+function processFile(file){
+  const url = URL.createObjectURL(file), img = new Image();
+  img.onload = () => {
+    const s = Math.min(1, 2000 / Math.max(img.width, img.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    status.textContent = "✅ Screenshot pasted — reading tags…";
+    send("streamlit:setComponentValue",
+         {value:{id:Date.now(), data:c.toDataURL("image/jpeg", 0.92)}, dataType:"json"});
+    URL.revokeObjectURL(url);
+  };
+  img.src = url;
+}
+function onPaste(e){
+  const items = (e.clipboardData && e.clipboardData.items) || [];
+  for (const it of items){
+    if (it.type.startsWith("image/")){ processFile(it.getAsFile()); e.preventDefault(); return; }
+  }
+}
+document.addEventListener("paste", onPaste);
+try { window.parent.document.addEventListener("paste", onPaste); } catch(e){}
+</script></body></html>
